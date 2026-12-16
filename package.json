@@ -1,0 +1,42 @@
+{
+  "name": "greenbar",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --noEmit && vite build && npm run build:server",
+    "build:server": "vite build --config vite.server.config.ts --logLevel error",
+    "start": "node --disable-warning=ExperimentalWarning dist-server/index.js",
+    "user": "npm run --silent build:server && node --disable-warning=ExperimentalWarning dist-server/user.js",
+    "test": "npm run build:server && vitest run"
+  },
+  "dependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
+    "@uiw/react-codemirror": "^4.25.14",
+    "acorn": "^8.19.2",
+    "mingo": "^7.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/sql.js": "^1.16.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
