@@ -9,7 +9,7 @@ import type { Execution } from '../src/engine/types'
 
 let SQL: SqlJsStatic
 beforeAll(async () => { SQL = await initSqlJs() })
-const [sqlC, mongoC, redisC] = courses
+const [sqlC, , mongoC, redisC] = courses
 const sql = (code: string) => runSql(SQL, sqlC.seed as string, code)
 const mongo = (code: string) => runMongo(mongoC.seed as MongoSeed, code)
 const redis = (code: string) => runRedis(redisC.seed as string, code)
@@ -109,21 +109,21 @@ describe('Redis', () => {
 })
 
 describe('grading', () => {
-  const grade = (c: number, id: string, code: string) => {
+  const grade = async (c: number, id: string, code: string) => {
     const l = courses[c].lessons.find((x) => x.id === id)!
-    return handle(SQL, { track: courses[c].track, seed: courses[c].seed, code, grade: { solution: l.solution, check: l.check } }).verdict!
+    return (await handle({ SQL }, { track: courses[c].track, seed: courses[c].seed, code, grade: { solution: l.solution, check: l.check } })).verdict!
   }
-  it('accepts other correct answers', () => {
-    expect(grade(0, 'where', "select title, price from books where not (price < 14) and genre in ('Fiction')").pass).toBe(true)
-    expect(grade(0, 'create-table', 'create table reviews (id integer primary key, book_id integer, rating integer not null, comment text, foreign key (book_id) references books(id))').pass).toBe(true)
-    expect(grade(2, 'caching', 'SET cache:weather sunny\nEXPIRE cache:weather 120\nTTL cache:weather').pass).toBe(true)
+  it('accepts other correct answers', async () => {
+    expect((await grade(0, 'where', "select title, price from books where not (price < 14) and genre in ('Fiction')")).pass).toBe(true)
+    expect((await grade(0, 'create-table', 'create table reviews (id integer primary key, book_id integer, rating integer not null, comment text, foreign key (book_id) references books(id))')).pass).toBe(true)
+    expect((await grade(3, 'caching', 'SET cache:weather sunny\nEXPIRE cache:weather 120\nTTL cache:weather')).pass).toBe(true)
   })
-  it('explains what is wrong', () => {
-    expect(grade(0, 'order-limit', 'SELECT title, price FROM books ORDER BY price LIMIT 3').pass).toBe(false)
-    expect(grade(0, 'select', 'SELECT stock, title FROM books').detail).toMatch(/in this order: title, stock/)
-    expect(grade(0, 'where', "SELECT title, price FROM books WHERE genre='Fiction' AND price > 14").detail).toMatch(/Expected 2/)
-    expect(grade(0, 'create-table', 'CREATE TABLE reviews (id INTEGER PRIMARY KEY, book_id INTEGER, rating INTEGER NOT NULL, comment TEXT)').pass).toBe(false)
-    expect(grade(0, 'indexes', 'SELECT * FROM orders WHERE customer_id = 1').pass).toBe(false)
-    expect(grade(0, 'left-join', 'SELECT title FROM books WHERE id NOT IN (SELECT book_id FROM orders) -- left join').message).toMatch(/different route/)
+  it('explains what is wrong', async () => {
+    expect((await grade(0, 'order-limit', 'SELECT title, price FROM books ORDER BY price LIMIT 3')).pass).toBe(false)
+    expect((await grade(0, 'select', 'SELECT stock, title FROM books')).detail).toMatch(/in this order: title, stock/)
+    expect((await grade(0, 'where', "SELECT title, price FROM books WHERE genre='Fiction' AND price > 14")).detail).toMatch(/Expected 2/)
+    expect((await grade(0, 'create-table', 'CREATE TABLE reviews (id INTEGER PRIMARY KEY, book_id INTEGER, rating INTEGER NOT NULL, comment TEXT)')).pass).toBe(false)
+    expect((await grade(0, 'indexes', 'SELECT * FROM orders WHERE customer_id = 1')).pass).toBe(false)
+    expect((await grade(0, 'left-join', 'SELECT title FROM books WHERE id NOT IN (SELECT book_id FROM orders) -- left join')).message).toMatch(/different route/)
   })
 })

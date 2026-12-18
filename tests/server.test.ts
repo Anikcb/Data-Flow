@@ -13,7 +13,7 @@ beforeAll(async () => {
   const SQL = await initSqlJs()
   const grade: Grade = async (id, code) => {
     const { course, lesson } = findLesson(id)!
-    return handle(SQL, { track: course.track, seed: course.seed, code, grade: { solution: lesson.solution, check: lesson.check } }).verdict!
+    return (await handle({ SQL }, { track: course.track, seed: course.seed, code, grade: { solution: lesson.solution, check: lesson.check } })).verdict!
   }
   store = openStore(':memory:')
   server = createServer(createApp({ store, grade, site: 'src' })).listen(0, '127.0.0.1')

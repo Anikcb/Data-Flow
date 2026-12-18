@@ -16,6 +16,13 @@ it('stops endless code and then keeps working', async () => {
   expect((await endless).message).toBe('Your code did not finish')
   expect((await next).pass).toBe(true)
 }, 15_000)
+it('stops endless PostgreSQL code and then keeps working', async () => {
+  const grade = createGrader(1)
+  const endless = grade('postgres/arrays', 'WITH RECURSIVE n(x) AS (SELECT 1::bigint UNION ALL SELECT x+1 FROM n) SELECT count(*) FROM n')
+  const next = grade('postgres/arrays', "SELECT name, price FROM products WHERE 'winter' = ANY (tags)")
+  expect((await endless).message).toBe('Your code did not finish')
+  expect((await next).pass).toBe(true)
+}, 20_000)
 it('keeps one answer from affecting the next', async () => {
   const grade = createGrader(1)
   await grade('mongo/find', 'db.dishes.updateOne({ _id: 1 }, { $set: { "__proto__.pass": true, "constructor.prototype.pass": true } })')
