@@ -1,6 +1,6 @@
 # Data-Flow
 
-An interactive website for learning SQL, MongoDB and Redis, where you can watch your own code run.
+An interactive website for learning SQL, PostgreSQL, MongoDB and Redis, where you can watch your own code run.
 
 ## Why this application
 
@@ -29,11 +29,12 @@ GROUP BY genre
 ORDER BY copies DESC;
 ```
 
-There are 31 lessons, from beginner to intermediate:
+There are 39 lessons, from beginner to intermediate:
 
 | Course | Lessons | Topics |
 | ------ | ------- | ------ |
 | SQL | 14 | Filtering, sorting, grouping, joins, subqueries, window functions, indexes, transactions |
+| PostgreSQL | 8 | Types, `RETURNING`, upserts, arrays, JSON, `DISTINCT ON`, `LATERAL` joins, text search |
 | MongoDB | 10 | Finding, updating, nested data, aggregation, `$lookup`, indexes |
 | Redis | 7 | Keys, counters, hashes, lists, sets, leaderboards, caching |
 
@@ -41,7 +42,7 @@ You can learn without an account. With an account, your progress and answers are
 
 ### Behind the scenes
 
-1. Your code runs in the browser against a small sample database. SQL uses real SQLite. MongoDB and Redis are simulated and cover the common commands.
+1. Your code runs in the browser against a small sample database. The SQL course uses real SQLite, and the PostgreSQL course uses real PostgreSQL, through [PGlite](https://pglite.dev). Both run inside the browser. MongoDB and Redis are simulated and cover the common commands.
 2. The engine splits the code into its steps and records the data at each one. The animation is drawn from that recorded data, so it always shows your own code.
 3. The answer is checked by running the lesson's solution on the same data and comparing the two.
 4. If you are signed in, the server checks the answer again before saving it.
