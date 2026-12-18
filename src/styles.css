@@ -189,6 +189,7 @@ tbody tr:nth-child(odd) td { background: var(--bar); }
 [data-num] { text-align: right; font-variant-numeric: tabular-nums; }
 th[data-hot] { background: var(--hot); }
 tbody tr td[data-hot] { background: var(--hot); font-weight: 600; }
+td[data-long] { min-width: 44ch; padding-block: 6px; line-height: 1.5; white-space: normal; }
 td[data-null] { color: var(--muted); font-style: italic; }
 .sign-cell { width: 28px; padding: 0 0 0 8px; }
 .tag { color: var(--muted); }

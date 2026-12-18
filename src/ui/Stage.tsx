@@ -103,7 +103,7 @@ export function GridView({ grid, stepKey, lit, onPoint }: GridProps) {
                 onPointerEnter={onPoint && (() => onPoint(i))} onPointerLeave={onPoint && (() => onPoint(undefined))}>
                 {signs && <td className="sign-cell"><Sign key={String(stepKey)} mark={r.mark} /></td>}
                 {r.cells.map((c, j) => (
-                  <td key={j} data-hot={r.hot?.includes(j) || undefined} data-col={grid.hotColumns?.includes(j) || undefined} data-num={numeric[j] || undefined} data-null={c == null || undefined}>{text(c)}</td>
+                  <td key={j} data-hot={r.hot?.includes(j) || undefined} data-col={grid.hotColumns?.includes(j) || undefined} data-num={numeric[j] || undefined} data-null={c == null || undefined} data-long={(!onPoint && text(c).length > 60) || undefined}>{text(c)}</td>
                 ))}
                 {tags && <td className="tag">{r.tag}</td>}
               </tr>
