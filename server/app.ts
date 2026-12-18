@@ -1,6 +1,9 @@
 import { createReadStream, statSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
+import { promisify } from 'node:util'
+import { gzip } from 'node:zlib'
 import { checkPassword, hashPassword, hashToken, Limiter, newToken } from './auth'
 import type { Store, User } from './db'
 import type { Grade } from './grade'
@@ -209,7 +212,19 @@ const TYPES: Record<string, string> = {
 // Styles need 'unsafe-inline' because the code editor adds its own; SQLite needs 'wasm-unsafe-eval'.
 const POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
-function sendFile(req: IncomingMessage, res: ServerResponse, path: string, site?: string) {
+/** Compressed copies of the built files, made once each. Their names change with their content, so they never go stale. */
+const packed = new Map<string, Promise<Buffer>>()
+function pack(file: string) {
+  let p = packed.get(file)
+  if (!p) {
+    p = readFile(file).then((b) => promisify(gzip)(b))
+    packed.set(file, p)
+    p.catch(() => packed.delete(file))
+  }
+  return p
+}
+
+async function sendFile(req: IncomingMessage, res: ServerResponse, path: string, site?: string) {
   const missing = () => { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found') }
   if (!site || (req.method !== 'GET' && req.method !== 'HEAD')) return missing()
   let file: string
@@ -217,10 +232,14 @@ function sendFile(req: IncomingMessage, res: ServerResponse, path: string, site?
   if (!file.startsWith(resolve(site) + sep) || file.includes('\0')) return missing()
   const info = statSync(file, { throwIfNoEntry: false })
   if (!info?.isFile()) return missing()
+  const built = path.startsWith('/assets/')
+  const zip = built && !/\.woff2?$/.test(file) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? '')) ? await pack(file).catch(() => undefined) : undefined
   res.writeHead(200, {
-    'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Content-Length': info.size, 'Content-Security-Policy': POLICY,
-    'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Content-Length': zip?.length ?? info.size, 'Content-Security-Policy': POLICY,
+    ...(built && { Vary: 'Accept-Encoding' }), ...(zip && { 'Content-Encoding': 'gzip' }),
+    'Cache-Control': built ? 'public, max-age=31536000, immutable' : 'no-cache',
   })
   if (req.method === 'HEAD') return void res.end()
+  if (zip) return void res.end(zip)
   createReadStream(file).on('error', () => res.destroy()).pipe(res)
 }
