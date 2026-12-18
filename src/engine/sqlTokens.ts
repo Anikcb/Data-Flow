@@ -7,7 +7,8 @@ export interface Token {
   kind: 'word' | 'quoted' | 'string' | 'number' | 'punct'
 }
 
-export function tokenize(sql: string): Token[] {
+/** In PostgreSQL, square brackets belong to arrays. In SQLite, they quote a name. */
+export function tokenize(sql: string, arrays = false): Token[] {
   const out: Token[] = []
   let i = 0
   let depth = 0
@@ -29,7 +30,7 @@ export function tokenize(sql: string): Token[] {
       continue
     }
     const start = i
-    if (c === "'" || c === '"' || c === '`' || c === '[') {
+    if (c === "'" || c === '"' || c === '`' || (c === '[' && !arrays)) {
       const close = c === '[' ? ']' : c
       i++
       while (i < sql.length) {
@@ -54,8 +55,8 @@ export function tokenize(sql: string): Token[] {
       continue
     }
     i++
-    if (c === '(') { push('punct', start, i, depth); depth++; continue }
-    if (c === ')') { depth = Math.max(0, depth - 1); push('punct', start, i, depth); continue }
+    if (c === '(' || c === '[') { push('punct', start, i, depth); depth++; continue }
+    if (c === ')' || c === ']') { depth = Math.max(0, depth - 1); push('punct', start, i, depth); continue }
     const two = sql.slice(start, start + 2)
     if (['<=', '>=', '<>', '!=', '||', '=='].includes(two)) i++
     push('punct', start, i)
@@ -119,6 +120,9 @@ export interface Source {
   /** Text of the table name, or the subquery without its parentheses. */
   table: Span
   isSubquery: boolean
+  /** A function used as a table, such as unnest(tags). */
+  isFunction: boolean
+  lateral: boolean
   alias: string
   on?: Span
   full: Span
@@ -149,16 +153,21 @@ export function parseFrom(sql: string, from: Span): Source[] {
     if (!body.length) throw new Error('Could not read the FROM clause')
     const onAt = body.findIndex((t) => t.depth === d && (t.upper === 'ON' || t.upper === 'USING'))
     const head = onAt < 0 ? body : body.slice(0, onAt)
+    const lateral = head[0].upper === 'LATERAL'
+    if (lateral) head.shift()
     const isSubquery = head[0].text === '('
+    const isFunction = !isSubquery && head[1]?.text === '('
     let close = 0
-    if (isSubquery) close = head.findIndex((t, n) => n > 0 && t.text === ')' && t.depth === d)
-    const rest = head.slice(close + 1).filter((t) => t.upper !== 'AS')
-    const table = span(sql, isSubquery ? head.slice(1, close) : [head[0]])
+    if (isSubquery || isFunction) close = head.findIndex((t, n) => n > 0 && t.text === ')' && t.depth === d)
+    const rest = head.slice(close + 1).filter((t) => t.upper !== 'AS' && t.depth === d && t.kind !== 'punct')
+    const table = span(sql, isSubquery ? head.slice(1, close) : head.slice(0, close + 1))
     out.push({
       join,
       table,
       isSubquery,
-      alias: rest.length ? unquote(rest[rest.length - 1].text) : unquote(table.text),
+      isFunction,
+      lateral,
+      alias: unquote(rest.length ? rest[rest.length - 1].text : head[0].text),
       on: onAt < 0 ? undefined : span(sql, body.slice(onAt)),
       full: span(sql, tokens.slice(begin, i)),
     })
@@ -167,11 +176,17 @@ export function parseFrom(sql: string, from: Span): Source[] {
 }
 
 export interface SelectItem { expr: Span; alias?: string }
-export function parseItems(sql: string, select: Span): { distinct: boolean; items: SelectItem[] } {
+export function parseItems(sql: string, select: Span): { distinct: boolean; on?: Span; items: SelectItem[] } {
   let tokens = select.tokens
   const distinct = tokens[0]?.upper === 'DISTINCT'
   if (distinct || tokens[0]?.upper === 'ALL') tokens = tokens.slice(1)
-  if (!tokens.length) return { distinct, items: [] }
+  let on: Span | undefined
+  if (distinct && tokens[0]?.upper === 'ON' && tokens[1]?.text === '(') {
+    const c = closing(tokens, 1)
+    on = span(sql, tokens.slice(2, c))
+    tokens = tokens.slice(c + 1)
+  }
+  if (!tokens.length) return { distinct, on, items: [] }
   const d = tokens[0].depth
   const items = splitOn(tokens, ',', d).map((part): SelectItem => {
     const as = part.findIndex((t) => t.depth === d && t.upper === 'AS')
@@ -185,10 +200,11 @@ export function parseItems(sql: string, select: Span): { distinct: boolean; item
     if (bare && last.upper !== 'NULL') return { expr: span(sql, part.slice(0, -1)), alias: unquote(last.text) }
     return { expr: span(sql, part) }
   })
-  return { distinct, items }
+  return { distinct, on, items }
 }
 
-const AGG = new Set(['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'TOTAL', 'GROUP_CONCAT'])
+const AGG = new Set(['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'TOTAL', 'GROUP_CONCAT',
+  'STRING_AGG', 'ARRAY_AGG', 'JSON_AGG', 'JSONB_AGG', 'JSONB_OBJECT_AGG', 'BOOL_AND', 'BOOL_OR', 'EVERY'])
 /** Finds aggregate calls outside subqueries; window calls (followed by OVER) are reported apart. */
 export function findCalls(sql: string, tokens: Token[]): { aggregates: Span[]; overs: Span[] } {
   const aggregates: Span[] = []

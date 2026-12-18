@@ -2,7 +2,7 @@ import CodeMirror from '@uiw/react-codemirror'
 import { EditorView } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { javascript } from '@codemirror/lang-javascript'
-import { sql, SQLite } from '@codemirror/lang-sql'
+import { PostgreSQL, sql, SQLite } from '@codemirror/lang-sql'
 import { tags as t } from '@lezer/highlight'
 import type { Track } from '../engine/types'
 
@@ -26,9 +26,9 @@ const look = [
   ])),
   EditorView.lineWrapping,
 ]
-const languages = { sql: [sql({ dialect: SQLite, upperCaseKeywords: true })], mongo: [javascript()], redis: [] }
-const hints = { sql: 'Write your SQL here', mongo: 'db.collection.find({ })', redis: 'One command per line' }
-const extensions = { sql: [...look, ...languages.sql], mongo: [...look, ...languages.mongo], redis: [...look, ...languages.redis] }
+const languages = { sql: [sql({ dialect: SQLite, upperCaseKeywords: true })], postgres: [sql({ dialect: PostgreSQL, upperCaseKeywords: true })], mongo: [javascript()], redis: [] }
+const hints = { sql: 'Write your SQL here', postgres: 'Write your SQL here', mongo: 'db.collection.find({ })', redis: 'One command per line' }
+const extensions = { sql: [...look, ...languages.sql], postgres: [...look, ...languages.postgres], mongo: [...look, ...languages.mongo], redis: [...look, ...languages.redis] }
 
 export function Editor({ track, value, onChange, onSubmit }: { track: Track; value: string; onChange: (v: string) => void; onSubmit: () => void }) {
   return (

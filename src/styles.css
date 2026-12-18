@@ -8,6 +8,7 @@
   color-scheme: light dark;
 }
 [data-track='sql'] { --accent: #1f5bb5; }
+[data-track='postgres'] { --accent: #6a3fa0; --select: #e2d4f3; }
 [data-track='mongo'] { --accent: #0c6b5e; --select: #c5e9e2; }
 [data-track='redis'] { --accent: #a4450c; --select: #f8dcc9; }
 @media (prefers-color-scheme: dark) {
@@ -18,6 +19,7 @@
     --g0: #233650; --g1: #463714; --g2: #362e55; --g3: #183f38; --g4: #4c2a31; --g5: #363d1b;
   }
   [data-track='sql'] { --accent: #8db8f5; }
+  [data-track='postgres'] { --accent: #c9acf2; --select: #46315f; --on-accent: #1d0f2e; }
   [data-track='mongo'] { --accent: #74d3c0; --select: #1d4a42; --on-accent: #07201b; }
   [data-track='redis'] { --accent: #f5ab7c; --select: #57331d; --on-accent: #2a1204; }
 }
@@ -65,11 +67,11 @@ button:disabled { cursor: default; opacity: 0.5; }
 .hero p { max-width: 42ch; }
 .hero-text > p { margin: 20px 0 28px; font-size: 18px; color: var(--muted); }
 .hero-demo { min-height: 600px; padding: 20px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
-.courses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 64px; }
+.courses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 40px; margin-top: 64px; }
 .course header { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 4px solid var(--accent); }
 .course h2 { font-size: 26px; }
 .course header span { font-size: 14px; color: var(--muted); }
-.course > p { margin: 8px 0 0; color: var(--muted); font-size: 15px; min-height: 4.8em; }
+.course > p { margin: 8px 0 0; color: var(--muted); font-size: 15px; min-height: 3.2em; }
 .course h3 { margin: 20px 0 6px; font-size: 15px; }
 .lesson-list { border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .lesson-list li { background: var(--sheet); }
@@ -271,9 +273,12 @@ tbody tr[data-group] td:first-child { box-shadow: inset 4px 0 var(--gb); }
   .results { scroll-margin-top: 68px; }
 }
 @media (max-width: 560px) {
-  .top { gap: 10px; padding: 0 14px; }
+  /* Two lines: who you are, then the courses. */
+  .top { flex-wrap: wrap; gap: 0 10px; height: 92px; padding: 0 14px; }
+  .top nav { order: 1; width: 100%; height: 44px; justify-content: space-between; }
+  .brand, .who { height: 46px; }
+  .results { scroll-margin-top: 104px; }
   .top nav a { padding: 0 7px; font-size: 15px; }
-  .progress, .brand-name { display: none; }
   .who { gap: 10px; }
   .home { padding-inline: 16px; }
   .actions { gap: 6px; }

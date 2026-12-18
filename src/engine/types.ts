@@ -1,4 +1,4 @@
-export type Track = 'sql' | 'mongo' | 'redis'
+export type Track = 'sql' | 'postgres' | 'mongo' | 'redis'
 export type Value = string | number | boolean | null | undefined | Value[] | { [k: string]: Value }
 
 /** How an item looks at this step. `keep`/`drop` animate as a verdict, one row after another. */

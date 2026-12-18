@@ -20,14 +20,15 @@ export function DataTab({ course }: { course: Course }) {
     return () => { live = false }
   }, [track, seed])
 
+  const waiting = <p className="dataset" role="status">{track === 'postgres' ? 'Starting PostgreSQL. The first time takes a few seconds.' : 'Loading…'}</p>
   if (track === 'redis') {
-    if (!state) return null
+    if (!state) return waiting
     return <Keys keys={Object.entries(state as unknown as RedisState).map(([name, k]) => ({
       name, type: k.type, entries: k.entries.map((e) => (typeof e === 'string' ? { value: e } : { label: e[0] ?? undefined, value: e[1] })),
     }))} />
   }
   const source = track === 'mongo' ? (seed as MongoSeed) : (state as unknown as SqlState | undefined)
-  if (!source) return null
+  if (!source) return waiting
   const names = Object.keys(source)
   const name = names[pick]
   return (
